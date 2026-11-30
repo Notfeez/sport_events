@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход / Регистрация</title>
+    <style>
+        body { font-family: sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding-top: 50px; margin: 0; }
+        .box { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); width: 300px; }
+        input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #2980b9; }
+        #msg { font-size: 14px; margin-bottom: 10px; text-align: center; min-height: 20px; }
+        .hidden { display: none; }
+        a { color: #3498db; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2 id="title" style="text-align: center; margin-top: 0;">Вход</h2>
+    <div id="msg"></div>
+
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="text" id="fullName" placeholder="ФИО (только для регистрации)" class="hidden">
+    <input type="text" id="studentGroup" placeholder="Группа (например, ЭФБО-08-25)" class="hidden">
+    <input type="password" id="password" placeholder="Пароль" required>
+
+    <button onclick="submitForm()" id="submitBtn">Войти</button>
+
+    <p style="text-align: center; font-size: 14px; margin-top: 15px; margin-bottom: 0;">
+        <a href="#" id="toggleLink" onclick="toggleMode(event)">Нет аккаунта? Зарегистрироваться</a>
+    </p>
+</div>
+
+<script>
+    let isRegisterMode = false;
+
+    function toggleMode(e) {
+        if (e) e.preventDefault();
+
+        isRegisterMode = !isRegisterMode;
+
+        // Меняем заголовок и текст кнопки
+        document.getElementById('title').innerText = isRegisterMode ? 'Регистрация' : 'Вход';
+        document.getElementById('submitBtn').innerText = isRegisterMode ? 'Зарегистрироваться' : 'Войти';
+
+        // Показываем/скрываем поля
+        document.getElementById('fullName').classList.toggle('hidden', !isRegisterMode);
+        document.getElementById('studentGroup').classList.toggle('hidden', !isRegisterMode);
+
+        // Меняем текст ссылки
+        const link = document.getElementById('toggleLink');
+        link.innerText = isRegisterMode ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
+
+        // Очищаем сообщения
+        document.getElementById('msg').innerText = '';
+    }
+
+    function submitForm() {
+        const url = isRegisterMode ? '/api/auth/register' : '/api/auth/login';
+        const payload = {
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value,
+            full_name: document.getElementById('fullName').value,
+            student_group: document.getElementById('studentGroup').value
+        };
+
+        const msgDiv = document.getElementById('msg');
+        msgDiv.innerText = 'Загрузка...';
+        msgDiv.style.color = '#333';
+
+        fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+            .then(async res => {
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Ошибка сервера');
+                return data;
+            })
+            .then(() => {
+                if (isRegisterMode) {
+                    // Если это была регистрация — переключаем на вход и показываем успех
+                    toggleMode(null);
+                    msgDiv.style.color = 'green';
+                    msgDiv.innerText = 'Успешно! Теперь войдите.';
+                } else {
+                    // Если это был вход — перекидываем на главную
+                    window.location.href = '/';
+                }
+            })
+            .catch(err => {
+                msgDiv.style.color = 'red';
+                msgDiv.innerText = err.message;
+            });
+    }
+</script>
+</body>
+</html>
